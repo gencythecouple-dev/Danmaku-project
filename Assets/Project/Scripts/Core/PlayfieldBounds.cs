@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-100)]
 public class PlayfieldBounds : MonoBehaviour
 {
     [SerializeField] private Camera targetCamera;

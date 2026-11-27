@@ -11,7 +11,7 @@ public class ProjectileCollision : MonoBehaviour
         if (hasHit) return;
 
         EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
-        if (enemy == null || !enemy.IsAlive) return;
+        if (enemy == null || !enemy.CanTakeDamage) return;
 
         hasHit = true;
         enemy.TakeDamage(damage);

@@ -36,7 +36,10 @@ public class EnemyDamageFlash : MonoBehaviour
 
     private void Update()
     {
-        if (flashing && Time.time >= flashEndTime) EndFlash();
+        if (!flashing || Time.time < flashEndTime) return;
+        if (health != null && !health.IsAlive) return;
+
+        EndFlash();
     }
 
     private void OnDamaged(int amount)
@@ -55,7 +58,7 @@ public class EnemyDamageFlash : MonoBehaviour
 
     private void EndFlash()
     {
-        if (!flashing) return;
+        if (!flashing || spriteRenderer == null) return;
 
         flashing = false;
         spriteRenderer.sharedMaterial = originalMaterial;
