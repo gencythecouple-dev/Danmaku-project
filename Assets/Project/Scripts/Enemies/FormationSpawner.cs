@@ -25,6 +25,7 @@ public class Formation
 public class FormationSpawner : MonoBehaviour
 {
     [SerializeField] private PlayfieldBounds playfield;
+    [SerializeField] private bool autoSpawn = true;
     [SerializeField] private Formation[] formations;
     [SerializeField, Min(0f)] private float initialDelay = 1f;
     [SerializeField, Min(0.1f)] private float timeBetweenFormations = 3f;
@@ -37,12 +38,11 @@ public class FormationSpawner : MonoBehaviour
     private void Awake()
     {
         if (playfield == null) Debug.LogError("FormationSpawner: Playfield reference is not assigned.", this);
-        if (formations == null || formations.Length == 0) Debug.LogError("FormationSpawner: No formations defined.", this);
     }
 
     private void OnEnable()
     {
-        spawnRoutine = StartCoroutine(SpawnLoop());
+        if (autoSpawn) spawnRoutine = StartCoroutine(SpawnLoop());
     }
 
     private void OnDisable()
@@ -53,6 +53,36 @@ public class FormationSpawner : MonoBehaviour
         spawnRoutine = null;
     }
 
+    private void OnValidate()
+    {
+        if (formations == null) return;
+
+        foreach (Formation formation in formations)
+        {
+            bool isSweeper = formation.enemyPrefab != null
+                && formation.enemyPrefab.GetComponent<SideSweepBehaviour>() != null;
+
+            if (isSweeper && formation.entrySide == EntrySide.Top)
+                Debug.LogWarning($"FormationSpawner: '{formation.label}' uses a sweeper but enters from the Top.", this);
+
+            if (formation.entrySide != EntrySide.Top && formation.heightRange.y <= formation.heightRange.x)
+                Debug.LogWarning($"FormationSpawner: '{formation.label}' has a Height Range that is empty or backwards.", this);
+        }
+    }
+
+    public void Spawn(Formation formation)
+    {
+        if (formation == null || playfield == null) return;
+
+        if (formation.enemyPrefab == null)
+        {
+            Debug.LogWarning($"FormationSpawner: '{formation.label}' has no Enemy Prefab assigned.", this);
+            return;
+        }
+
+        StartCoroutine(SpawnFormation(formation));
+    }
+
     private IEnumerator SpawnLoop()
     {
         yield return new WaitForSeconds(initialDelay);
@@ -61,27 +91,28 @@ public class FormationSpawner : MonoBehaviour
         while (true)
         {
             Formation formation = PickFormation();
-
-            if (formation != null && playfield != null)
-            {
-                Vector2[] positions = ComputePositions(formation);
-
-                for (int i = 0; i < positions.Length; i++)
-                {
-                    Instantiate(formation.enemyPrefab, positions[i], Quaternion.identity);
-
-                    if (formation.stagger > 0f && i < positions.Length - 1)
-                        yield return new WaitForSeconds(formation.stagger);
-                }
-            }
+            if (formation != null) yield return StartCoroutine(SpawnFormation(formation));
 
             yield return gap;
         }
     }
 
-        private Formation PickFormation()
+    private IEnumerator SpawnFormation(Formation formation)
     {
-        if (formations == null || formations.Length == 0) return null;
+        Vector2[] positions = ComputePositions(formation);
+
+        for (int i = 0; i < positions.Length; i++)
+        {
+            Instantiate(formation.enemyPrefab, positions[i], Quaternion.identity);
+
+            if (formation.stagger > 0f && i < positions.Length - 1)
+                yield return new WaitForSeconds(formation.stagger);
+        }
+    }
+
+    private Formation PickFormation()
+    {
+        if (formations == null || formations.Length == 0 || playfield == null) return null;
 
         int index = pickRandomly ? Random.Range(0, formations.Length) : nextIndex++ % formations.Length;
         Formation formation = formations[index];

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bc8800868ab430438a4d766096c739e, type: 3}
+  m_Name: Stage01
+  m_EditorClassIdentifier: Assembly-CSharp::StageData
+  stageName: Stage 1
+  finishDelay: 3
+  events:
+  - note: 
+    time: 3
+    preset: {fileID: 11400000, guid: 995b2e73768a2724e93ea87b6aad3af5, type: 2}
+    repeatCount: 4
+    repeatInterval: 10
+  - note: 
+    time: 12
+    preset: {fileID: 11400000, guid: 623e47b2d59c51b4aaab92121f1327c4, type: 2}
+    repeatCount: 4
+    repeatInterval: 5

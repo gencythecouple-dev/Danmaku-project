@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81d5aee1e8d0d3d48826019e9d3f361c, type: 3}
+  m_Name: SweepWall
+  m_EditorClassIdentifier: Assembly-CSharp::FormationPreset
+  formation:
+    label: Formation
+    enemyPrefab: {fileID: 3323041754369576289, guid: 292e99a2390d18046ba1402284fe8a24, type: 3}
+    entrySide: 1
+    count: 2
+    spacing: 2
+    stagger: 0
+    enemyHalfSize: 0.5
+    heightRange: {x: 0.5, y: 0.85}

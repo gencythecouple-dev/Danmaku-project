@@ -1,18 +1,13 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyHealth : MonoBehaviour
 {
-    private static readonly List<EnemyHealth> active = new List<EnemyHealth>();
-
     [SerializeField, Min(1)] private int maxHealth = 3;
     [SerializeField, Min(0f)] private float deathDelay = 0.1f;
 
     private int currentHealth;
     private Collider2D[] colliders;
-
-    public static IReadOnlyList<EnemyHealth> Active => active;
 
     public event Action<int> Damaged;
     public event Action Died;
@@ -27,16 +22,6 @@ public class EnemyHealth : MonoBehaviour
     {
         currentHealth = maxHealth;
         colliders = GetComponentsInChildren<Collider2D>();
-    }
-
-    private void OnEnable()
-    {
-        active.Add(this);
-    }
-
-    private void OnDisable()
-    {
-        active.Remove(this);
     }
 
     public void TakeDamage(int amount)
