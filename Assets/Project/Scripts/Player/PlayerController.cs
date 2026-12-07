@@ -13,6 +13,8 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D body;
     private Vector2 moveInput;
     private bool focusHeld;
+    public bool IsFocused => focusHeld;    
+
 
     private void Awake()
     {

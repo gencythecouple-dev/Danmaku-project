@@ -11,6 +11,7 @@ public class StageRunner : MonoBehaviour
 
     private Coroutine routine;
     private float startTime;
+    private bool bossDefeated;
 
     public event Action Completed;
 
@@ -26,15 +27,23 @@ public class StageRunner : MonoBehaviour
     {
         if (stage == null || spawner == null) return;
 
+        BossBehaviour.Defeated += OnBossDefeated;
         routine = StartCoroutine(Run());
     }
 
     private void OnDisable()
     {
+        BossBehaviour.Defeated -= OnBossDefeated;
+
         if (routine == null) return;
 
         StopCoroutine(routine);
         routine = null;
+    }
+
+    private void OnBossDefeated()
+    {
+        bossDefeated = true;
     }
 
     private List<StageEvent> BuildSchedule()
@@ -50,8 +59,9 @@ public class StageRunner : MonoBehaviour
                 schedule.Add(new StageEvent
                 {
                     note = source.note,
-                    time = source.time + i * source.repeatInterval,
-                    preset = source.preset
+                    time = (source.time + i * source.repeatInterval) * stage.paceScale,
+                    preset = source.preset,
+                    waitForBossDefeat = source.waitForBossDefeat
                 });
             }
         }
@@ -77,7 +87,11 @@ public class StageRunner : MonoBehaviour
                 continue;
             }
 
+            if (stageEvent.waitForBossDefeat) bossDefeated = false;
+
             spawner.Spawn(stageEvent.preset.formation);
+
+            if (stageEvent.waitForBossDefeat) yield return new WaitUntil(() => bossDefeated);
         }
 
         yield return new WaitForSeconds(stage.finishDelay);

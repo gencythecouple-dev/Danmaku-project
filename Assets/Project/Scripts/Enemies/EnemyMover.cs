@@ -13,9 +13,11 @@ public class EnemyMover : MonoBehaviour
     private ContactFilter2D filter;
     private Rigidbody2D body;
     private Vector2 target;
+    private Vector2 drivenVelocity;
     private float speed;
     private float giveUpTime;
     private bool moving;
+    private bool driving;
 
     public bool HasArrived => !moving;
 
@@ -32,12 +34,22 @@ public class EnemyMover : MonoBehaviour
         speed = moveSpeed;
         giveUpTime = Time.time + Vector2.Distance(transform.position, destination) / moveSpeed * 2f + 1f;
         moving = true;
+        driving = false;
+        enabled = true;
+    }
+
+    public void Drive(Vector2 velocity)
+    {
+        drivenVelocity = velocity;
+        driving = true;
+        moving = false;
         enabled = true;
     }
 
     public void Stop()
     {
         moving = false;
+        driving = false;
         enabled = false;
         body.linearVelocity = Vector2.zero;
     }
@@ -45,6 +57,12 @@ public class EnemyMover : MonoBehaviour
     private void FixedUpdate()
     {
         Vector2 separation = CalculateSeparation();
+
+        if (driving)
+        {
+            body.linearVelocity = drivenVelocity + separation;
+            return;
+        }
 
         if (!moving)
         {

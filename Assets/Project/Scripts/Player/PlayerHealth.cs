@@ -4,6 +4,7 @@ using UnityEngine;
 public class PlayerHealth : MonoBehaviour
 {
     [SerializeField, Min(1)] private int startingLives = 3;
+    [SerializeField, Min(1)] private int maxLives = 8;
     [SerializeField, Min(0.1f)] private float invulnerabilityDuration = 2f;
     [SerializeField] private Collider2D hitbox;
 
@@ -19,6 +20,7 @@ public class PlayerHealth : MonoBehaviour
 
     private void Awake()
     {
+        maxLives = Mathf.Max(maxLives, startingLives);
         lives = startingLives;
 
         if (hitbox == null) hitbox = GetComponentInChildren<CircleCollider2D>();
@@ -33,6 +35,15 @@ public class PlayerHealth : MonoBehaviour
     public void GrantInvulnerability(float duration)
     {
         invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + duration);
+    }
+
+    public bool AddLife()
+    {
+        if (!IsAlive || lives >= maxLives) return false;
+
+        lives++;
+        LivesChanged?.Invoke(lives);
+        return true;
     }
 
     public bool TryTakeHit()

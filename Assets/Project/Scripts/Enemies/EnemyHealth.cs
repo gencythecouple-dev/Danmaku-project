@@ -16,7 +16,8 @@ public class EnemyHealth : MonoBehaviour
     public int MaxHealth => maxHealth;
     public bool IsAlive => currentHealth > 0;
     public bool IsInvulnerable { get; set; }
-    public bool CanTakeDamage => IsAlive && !IsInvulnerable;
+    public bool IsShielded { get; set; }
+    public bool CanTakeDamage => IsAlive && !IsInvulnerable && !IsShielded;
 
     private void Awake()
     {

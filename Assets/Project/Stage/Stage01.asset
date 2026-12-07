@@ -13,15 +13,91 @@ MonoBehaviour:
   m_Name: Stage01
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 1
+  paceScale: 1
+  targetDuration: 225
   finishDelay: 3
   events:
-  - note: 
-    time: 3
-    preset: {fileID: 11400000, guid: 995b2e73768a2724e93ea87b6aad3af5, type: 2}
-    repeatCount: 4
-    repeatInterval: 10
-  - note: 
-    time: 12
-    preset: {fileID: 11400000, guid: 623e47b2d59c51b4aaab92121f1327c4, type: 2}
+  - note: Warm up
+    time: 5
+    preset: {fileID: 11400000, guid: f9bcc9aeece1d00408433f6555279822, type: 2}
     repeatCount: 4
     repeatInterval: 5
+    waitForBossDefeat: 0
+  - note: Warm up
+    time: 25
+    preset: {fileID: 11400000, guid: 205f3aea3055e68478d9461f27f961b5, type: 2}
+    repeatCount: 3
+    repeatInterval: 8
+    waitForBossDefeat: 0
+  - note: Hover Attackers
+    time: 48
+    preset: {fileID: 11400000, guid: 995b2e73768a2724e93ea87b6aad3af5, type: 2}
+    repeatCount: 3
+    repeatInterval: 12
+    waitForBossDefeat: 0
+  - note: Hover Attackers
+    time: 53
+    preset: {fileID: 11400000, guid: 7b89bc2e2c04143409e63f6b8822a7b2, type: 2}
+    repeatCount: 4
+    repeatInterval: 12
+    waitForBossDefeat: 0
+  - note: Sweepers
+    time: 92
+    preset: {fileID: 11400000, guid: 623e47b2d59c51b4aaab92121f1327c4, type: 2}
+    repeatCount: 3
+    repeatInterval: 10
+    waitForBossDefeat: 0
+  - note: Sweepers
+    time: 97
+    preset: {fileID: 11400000, guid: 71ffe5d387ebc7f439b5f082573caba5, type: 2}
+    repeatCount: 3
+    repeatInterval: 14
+    waitForBossDefeat: 0
+  - note: Sweepers
+    time: 100
+    preset: {fileID: 11400000, guid: 995b2e73768a2724e93ea87b6aad3af5, type: 2}
+    repeatCount: 2
+    repeatInterval: 20
+    waitForBossDefeat: 0
+  - note: Spinners
+    time: 135
+    preset: {fileID: 11400000, guid: 99f2a68706d2ab042b89e52ab483d385, type: 2}
+    repeatCount: 4
+    repeatInterval: 14
+    waitForBossDefeat: 0
+  - note: Spinners
+    time: 140
+    preset: {fileID: 11400000, guid: 205f3aea3055e68478d9461f27f961b5, type: 2}
+    repeatCount: 5
+    repeatInterval: 10
+    waitForBossDefeat: 0
+  - note: Spinners
+    time: 145
+    preset: {fileID: 11400000, guid: 623e47b2d59c51b4aaab92121f1327c4, type: 2}
+    repeatCount: 3
+    repeatInterval: 15
+    waitForBossDefeat: 0
+  - note: Finale
+    time: 195
+    preset: {fileID: 11400000, guid: 995b2e73768a2724e93ea87b6aad3af5, type: 2}
+    repeatCount: 3
+    repeatInterval: 8
+    waitForBossDefeat: 0
+  - note: Finale
+    time: 198
+    preset: {fileID: 11400000, guid: 71ffe5d387ebc7f439b5f082573caba5, type: 2}
+    repeatCount: 3
+    repeatInterval: 8
+    waitForBossDefeat: 0
+  - note: Finale
+    time: 200
+    preset: {fileID: 11400000, guid: 99f2a68706d2ab042b89e52ab483d385, type: 2}
+    repeatCount: 2
+    repeatInterval: 12
+    waitForBossDefeat: 0
+  - note: Boss
+    time: 0
+    preset: {fileID: 11400000, guid: ba2da7a6026f00f45a1aaec533d43e5c, type: 2}
+    repeatCount: 1
+    repeatInterval: 12
+    waitForBossDefeat: 1

@@ -13,14 +13,16 @@ GameObject:
   - component: {fileID: 5385135090874197747}
   - component: {fileID: 2361411383512286111}
   - component: {fileID: 3737989296301279905}
-  - component: {fileID: 7391704771517098863}
-  - component: {fileID: 8392687422703301213}
   - component: {fileID: -7251136194529806990}
   - component: {fileID: -273241471693094818}
-  - component: {fileID: -7047739118058784529}
-  - component: {fileID: 4348320208467519814}
+  - component: {fileID: 3219804516655513739}
+  - component: {fileID: 9180244971579890450}
+  - component: {fileID: -3662334384579730009}
+  - component: {fileID: -515039294704483449}
+  - component: {fileID: -5460954607082791867}
+  - component: {fileID: 2616747800076586887}
   m_Layer: 9
-  m_Name: BasicEnemy
+  m_Name: Spinner
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -91,7 +93,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0.5915022, g: 0.1745283, b: 1, a: 1}
+  m_Color: {r: 0.30416512, g: 0.008410451, b: 0.5943396, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -178,31 +180,6 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
---- !u!114 &7391704771517098863
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3323041754369576289}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7700a461249da364daf8377302967ceb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyController
-  moveSpeed: 2
---- !u!114 &8392687422703301213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3323041754369576289}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a9a94e42efb021843b8c51594b50cac5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyBullet
 --- !u!114 &-7251136194529806990
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,11 +212,31 @@ MonoBehaviour:
   playfield: {fileID: 0}
   sizeSource: {fileID: 0}
   despawnAbove: 0
-  despawnBelow: 0
+  despawnBelow: 1
   despawnLeft: 0
   despawnRight: 0
   margin: 0
---- !u!114 &-7047739118058784529
+--- !u!114 &3219804516655513739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3323041754369576289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ccad7a8b62c7c640b02870564656da5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyShooter
+  bulletPrefab: {fileID: 4828417762482783978, guid: 0c9d0f0f48f00cd459605c530e57e77d, type: 3}
+  muzzle: {fileID: 0}
+  bulletSpeed: 3.5
+  pattern: 2
+  spreadCount: 5
+  spreadStepAngle: 12
+  radialCount: 3
+  radialRotationStep: 18
+--- !u!114 &9180244971579890450
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -252,7 +249,48 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayfieldVulnerability
   sizeSource: {fileID: 0}
---- !u!114 &4348320208467519814
+--- !u!114 &-3662334384579730009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3323041754369576289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bd622034e7cd01409011482908cd413, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMover
+  arrivalTolerance: 0.05
+  separationMask:
+    serializedVersion: 2
+    m_Bits: 0
+  separationDistance: 1
+  separationStrength: 6
+  maxSeparationSpeed: 2.5
+--- !u!114 &-515039294704483449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3323041754369576289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f87ae8515da21684882372e0e9e5ad05, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StationaryAttackerBehaviour
+  sizeSource: {fileID: 0}
+  hoverHeightFraction: 0.75
+  entrySpeed: 3
+  exitSpeed: 4
+  settleDelay: 0.5
+  attackCycles: 2
+  shotsPerCycle: 14
+  shotInterval: 0.15
+  cycleCooldown: 1.2
+  exitPadding: 0.25
+--- !u!114 &-5460954607082791867
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -264,5 +302,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 913884a4031da434082fccad2794f16b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyScoreValue
-  pointsOnKill: 10
+  pointsOnKill: 300
   pointsPerHit: 10
+--- !u!114 &2616747800076586887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3323041754369576289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c76ab3c1ce3ed347a16c50380cf6c72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDropper
+  pointItemPrefab: {fileID: 7076545556598225204, guid: d7746f30e39c2834eb8318f414786d96, type: 3}
+  pointDropPercent: 100
+  lifeItemPrefab: {fileID: 8814806052014317740, guid: 2cf0c7d17a037094b9f4868dddbec1ce, type: 3}
+  lifeDropPercent: 0.5
+  alwaysDropsLife: 0
+  scatter: 0.3
