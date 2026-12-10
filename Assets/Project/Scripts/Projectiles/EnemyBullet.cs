@@ -64,6 +64,8 @@ public class EnemyBullet : MonoBehaviour
         motion = bulletMotion;
         age = 0f;
         redirected = false;
+        grazeArmed = false;
+        grazeSpent = false;
         dynamicMotion = motion.slowTime > 0f || motion.redirectAfter > 0f;
         body.linearVelocity = direction * motion.speed;
     }
@@ -93,7 +95,7 @@ public class EnemyBullet : MonoBehaviour
         for (int i = active.Count - 1; i >= 0; i--)
         {
             active[i].CancelGraze();
-            Destroy(active[i].gameObject);
+            ObjectPooler.Release(active[i].gameObject);
         }
     }
 
@@ -107,7 +109,7 @@ public class EnemyBullet : MonoBehaviour
             if (offset.sqrMagnitude > sqrRadius) continue;
 
             active[i].CancelGraze();
-            Destroy(active[i].gameObject);
+            ObjectPooler.Release(active[i].gameObject);
         }
     }
 

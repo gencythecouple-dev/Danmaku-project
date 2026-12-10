@@ -22,7 +22,7 @@ public class StageData : ScriptableObject
             lastBaseTime = Mathf.Max(lastBaseTime, stageEvent.time + (repeats - 1) * stageEvent.repeatInterval);
 
             if (stageEvent.preset != null)
-                enemies += repeats * Mathf.Clamp(stageEvent.preset.formation.count, 1, 4);
+                enemies += repeats * Mathf.Clamp(stageEvent.preset.formation.count, 1, 8);
         }
 
         float lastSpawn = lastBaseTime * paceScale;

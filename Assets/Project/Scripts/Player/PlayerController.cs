@@ -20,6 +20,7 @@ public class PlayerController : MonoBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         controls = new PlayerControls();
+        ControlsSettings.Load(controls);
 
         if (hitbox == null) hitbox = GetComponentInChildren<CircleCollider2D>();
         if (playfield == null) Debug.LogError("PlayerController: Playfield reference is not assigned.", this);

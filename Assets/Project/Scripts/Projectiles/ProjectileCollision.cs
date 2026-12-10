@@ -6,6 +6,11 @@ public class ProjectileCollision : MonoBehaviour
 
     private bool hasHit;
 
+    private void OnEnable()
+    {
+        hasHit = false;
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (hasHit) return;
@@ -15,6 +20,6 @@ public class ProjectileCollision : MonoBehaviour
 
         hasHit = true;
         enemy.TakeDamage(damage);
-        Destroy(gameObject);
+        ObjectPooler.Release(gameObject);
     }
 }

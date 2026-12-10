@@ -37,6 +37,6 @@ public class DespawnOutsideBounds : MonoBehaviour
             (despawnLeft && max.x < field.xMin - margin) ||
             (despawnRight && min.x > field.xMax + margin);
 
-        if (outside) Destroy(gameObject);
+        if (outside) ObjectPooler.Release(gameObject);
     }
 }

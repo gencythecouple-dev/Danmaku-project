@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54134932b49bff84fa84959f8b1fc223, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 3
+  maxHealth: 12
   deathDelay: 0.1
 --- !u!50 &3737989296301279905
 Rigidbody2D:
@@ -260,7 +260,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SideSweepBehaviour
   sizeSource: {fileID: 0}
-  sweepSpeed: 3
+  sweepSpeed: 2.2
   shotInterval: 0.8
   exitPadding: 0.25
 --- !u!114 &-7779483220358559509

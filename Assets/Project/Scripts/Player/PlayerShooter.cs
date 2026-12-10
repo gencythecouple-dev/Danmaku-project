@@ -64,7 +64,7 @@ public class PlayerShooter : MonoBehaviour
             Quaternion rotation = Quaternion.Euler(0f, 0f, -lane.angle);
             Vector3 position = spawnPoint.position + Vector3.right * lane.xOffset;
 
-            PlayerProjectile projectile = Instantiate(projectilePrefab, position, rotation);
+            PlayerProjectile projectile = ObjectPooler.Get(projectilePrefab, position, rotation);
             projectile.Initialize(rotation * Vector3.up, projectileSpeed, projectileLifetime);
         }
     }

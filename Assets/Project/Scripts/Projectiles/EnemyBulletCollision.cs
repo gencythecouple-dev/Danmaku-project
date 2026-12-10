@@ -25,7 +25,7 @@ public class EnemyBulletCollision : MonoBehaviour
         if (!player.TryTakeHit()) return;
 
         bullet.CancelGraze();
-        Destroy(gameObject);
+        ObjectPooler.Release(gameObject);
     }
 
     private void OnTriggerExit2D(Collider2D other)

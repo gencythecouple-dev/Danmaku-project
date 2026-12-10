@@ -151,7 +151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54134932b49bff84fa84959f8b1fc223, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 3
+  maxHealth: 80
   deathDelay: 0.1
 --- !u!50 &3737989296301279905
 Rigidbody2D:
@@ -285,7 +285,7 @@ MonoBehaviour:
   entrySpeed: 3
   exitSpeed: 4
   settleDelay: 0.5
-  attackCycles: 2
+  attackCycles: 4
   shotsPerCycle: 14
   shotInterval: 0.15
   cycleCooldown: 1.2

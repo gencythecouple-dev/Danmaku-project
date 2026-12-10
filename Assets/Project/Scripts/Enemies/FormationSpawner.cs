@@ -15,7 +15,7 @@ public class Formation
     public string label = "Formation";
     public GameObject enemyPrefab;
     public EntrySide entrySide = EntrySide.Top;
-    [Range(1, 4)] public int count = 2;
+    [Range(1, 8)] public int count = 2;
     [Min(0f)] public float spacing = 1.6f;
     [Min(0f)] public float stagger = 0f;
     [Min(0f)] public float enemyHalfSize = 0.5f;
@@ -129,37 +129,47 @@ public class FormationSpawner : MonoBehaviour
     private Vector2[] ComputePositions(Formation formation)
     {
         Rect field = playfield.Bounds;
-        int count = Mathf.Clamp(formation.count, 1, 4);
+        int count = Mathf.Clamp(formation.count, 1, 8);
         Vector2[] positions = new Vector2[count];
 
-        float span = (count - 1) * formation.spacing;
         float centerOffset = (count - 1) * 0.5f;
         EntrySide side = ResolveSide(formation.entrySide);
 
         if (side == EntrySide.Top)
         {
+            float spacing = FitSpacing(formation.spacing, count, field.width - formation.enemyHalfSize * 2f);
+            float span = (count - 1) * spacing;
             Rect range = playfield.GetMovementBounds(new Vector2(formation.enemyHalfSize + span * 0.5f, 0f));
             float centerX = range.width > 0f ? Random.Range(range.xMin, range.xMax) : field.center.x;
             float y = field.yMax + formation.enemyHalfSize + edgeOffset;
 
             for (int i = 0; i < count; i++)
-                positions[i] = new Vector2(centerX + (i - centerOffset) * formation.spacing, y);
+                positions[i] = new Vector2(centerX + (i - centerOffset) * spacing, y);
 
             return positions;
         }
+
+        float sideSpacing = FitSpacing(formation.spacing, count, field.height - formation.enemyHalfSize * 2f);
+        float sideSpan = (count - 1) * sideSpacing;
 
         float x = side == EntrySide.Left
             ? field.xMin - formation.enemyHalfSize - edgeOffset
             : field.xMax + formation.enemyHalfSize + edgeOffset;
 
-        Rect vertical = playfield.GetMovementBounds(new Vector2(0f, formation.enemyHalfSize + span * 0.5f));
+        Rect vertical = playfield.GetMovementBounds(new Vector2(0f, formation.enemyHalfSize + sideSpan * 0.5f));
         float centerY = field.yMin + field.height * Random.Range(formation.heightRange.x, formation.heightRange.y);
         if (vertical.height > 0f) centerY = Mathf.Clamp(centerY, vertical.yMin, vertical.yMax);
 
         for (int i = 0; i < count; i++)
-            positions[i] = new Vector2(x, centerY + (i - centerOffset) * formation.spacing);
+            positions[i] = new Vector2(x, centerY + (i - centerOffset) * sideSpacing);
 
         return positions;
+    }
+
+    private static float FitSpacing(float spacing, int count, float available)
+    {
+        if (count <= 1 || available <= 0f) return spacing;
+        return Mathf.Min(spacing, available / (count - 1));
     }
 
     private static EntrySide ResolveSide(EntrySide side)

@@ -55,7 +55,7 @@ public class EnemyShooter : MonoBehaviour
         if (bulletPrefab == null) return;
         if (motion.speed <= 0f) motion.speed = bulletSpeed;
 
-        EnemyBullet bullet = Instantiate(bulletPrefab, muzzle.position, Quaternion.identity);
+        EnemyBullet bullet = ObjectPooler.Get(bulletPrefab, muzzle.position, Quaternion.identity);
         bullet.Initialize(direction, motion);
     }
 

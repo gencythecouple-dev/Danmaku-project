@@ -1,18 +1,17 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(PlayerHealth))]
 public class PlayerBomb : MonoBehaviour
 {
     [SerializeField, Min(0)] private int startingBombs = 3;
-    [SerializeField] private Key bombKey = Key.X;
     [SerializeField, Min(0.5f)] private float maxRadius = 12f;
     [SerializeField, Min(0.1f)] private float expansionDuration = 1.5f;
     [SerializeField, Min(0f)] private float extraInvulnerability = 0.5f;
     [SerializeField] private BombBlast blastPrefab;
 
+    private PlayerControls controls;
     private PlayerHealth health;
     private BombBlast blast;
     private Coroutine routine;
@@ -28,10 +27,20 @@ public class PlayerBomb : MonoBehaviour
     {
         health = GetComponent<PlayerHealth>();
         bombs = startingBombs;
+
+        controls = new PlayerControls();
+        ControlsSettings.Load(controls);
+    }
+
+    private void OnEnable()
+    {
+        controls.Player.Enable();
     }
 
     private void OnDisable()
     {
+        controls.Player.Disable();
+
         if (routine != null) StopCoroutine(routine);
         routine = null;
         bombing = false;
@@ -39,12 +48,16 @@ public class PlayerBomb : MonoBehaviour
         if (blast != null) Destroy(blast.gameObject);
     }
 
+    private void OnDestroy()
+    {
+        controls.Dispose();
+    }
+
     private void Update()
     {
-        if (bombing || bombs <= 0 || !health.IsAlive) return;
+        if (bombing || bombs <= 0 || !health.IsAlive || Time.timeScale <= 0f) return;
 
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard[bombKey].wasPressedThisFrame) StartBomb();
+        if (controls.Player.Bomb.WasPressedThisFrame()) StartBomb();
     }
 
     private void StartBomb()
