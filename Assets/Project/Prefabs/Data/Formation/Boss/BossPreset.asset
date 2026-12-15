@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FormationPreset
   formation:
     label: Formation
-    enemyPrefab: {fileID: 3323041754369576289, guid: be3da3a7104df234b9f7d307267cc888, type: 3}
+    enemyPrefab: {fileID: 3323041754369576289, guid: c0a5714bd77b4d14496652beaefbfff1, type: 3}
     entrySide: 0
     count: 1
     spacing: 1.6

@@ -114,7 +114,7 @@ MonoBehaviour:
     repeatInterval: 8
     waitForBossDefeat: 0
   - note: Boss
-    time: 225
+    time: 0
     preset: {fileID: 11400000, guid: ba2da7a6026f00f45a1aaec533d43e5c, type: 2}
     repeatCount: 1
     repeatInterval: 1

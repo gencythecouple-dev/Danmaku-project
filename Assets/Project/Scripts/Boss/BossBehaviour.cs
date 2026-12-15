@@ -2,71 +2,47 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum BossAttackType
-{
-    AimedFan,
-    Radial
-}
-
-[System.Serializable]
-public class BossAttack
-{
-    public string note;
-    public BossAttackType type = BossAttackType.AimedFan;
-    [Range(1, 60)] public int bulletCount = 5;
-    [Min(0.1f)] public float bulletSpeed = 4f;
-    [Range(-45f, 45f)] public float angleStep = 10f;
-    [Range(1, 80)] public int shots = 3;
-    [Min(0.03f)] public float shotInterval = 0.3f;
-    [Min(0f)] public float pauseAfter = 1f;
-    [Range(1, 6)] public int layers = 1;
-    [Min(0f)] public float layerSpeedStep = 0.8f;
-    public bool mirrored;
-    [Range(0f, 30f)] public float angleJitter;
-    [Min(0f)] public float slowToSpeed;
-    [Min(0f)] public float slowTime;
-    [Min(0f)] public float redirectAfter;
-    [Min(0f)] public float redirectSpeed = 5f;
-    public bool runsAlongsideNext;
-}
-
 [System.Serializable]
 public class BossPhase
 {
     public string name = "Phase";
     [Range(0f, 1f)] public float endsAtHealthFraction = 0.66f;
-    public BossAttack[] attacks;
+    public BossPhasePattern pattern;
 }
 
-[RequireComponent(typeof(EnemyMover), typeof(EnemyShooter), typeof(EnemyHealth))]
+[RequireComponent(typeof(EnemyMover), typeof(EnemyHealth))]
 [RequireComponent(typeof(PlayfieldVulnerability))]
 public class BossBehaviour : MonoBehaviour
 {
-    [SerializeField] private Renderer sizeSource;
     [SerializeField] private BossPhase[] phases;
+    [SerializeField] private BossLantern[] lanterns;
     [SerializeField, Range(0.3f, 1f)] private float hoverHeightFraction = 0.78f;
     [SerializeField, Min(0.1f)] private float entrySpeed = 2.5f;
-    [SerializeField, Min(0.1f)] private float driftSpeed = 1.5f;
-    [SerializeField, Min(0f)] private float driftPause = 1.2f;
     [SerializeField, Min(0f)] private float settleDelay = 1f;
-    [SerializeField, Min(0f)] private float transitionDuration = 1.5f;
-    [SerializeField] private AudioClip attackSound;
+    [SerializeField, Min(0.1f)] private float transitionDuration = 1.5f;
+    [SerializeField, Min(0.5f)] private float regroupRadius = 2f;
+    [SerializeField, Min(0f)] private float idleSwayX = 0.8f;
+    [SerializeField, Min(0f)] private float idleSwayY = 0.15f;
+    [SerializeField, Min(1f)] private float idlePeriod = 5f;
     [SerializeField] private AudioClip phaseChangeSound;
     [SerializeField] private AudioClip defeatSound;
     [SerializeField, Range(0f, 1f)] private float soundVolume = 0.8f;
 
-    private readonly List<Coroutine> running = new List<Coroutine>();
     private EnemyMover mover;
-    private EnemyShooter shooter;
     private EnemyHealth health;
+    private Rigidbody2D body;
     private Coroutine mainRoutine;
-    private Coroutine attackRoutine;
-    private Coroutine driftRoutine;
+    private Coroutine patternRoutine;
+    private Vector2 home;
+    private float swayStart;
+    private bool idleActive;
     private int phaseIndex;
 
     public static BossBehaviour Current { get; private set; }
 
     public static event System.Action Defeated;
+
+    public Vector2 Center => transform.position;
 
     public string PhaseName => phases != null && phases.Length > 0
         ? phases[Mathf.Clamp(phaseIndex, 0, phases.Length - 1)].name
@@ -89,15 +65,15 @@ public class BossBehaviour : MonoBehaviour
     private void Awake()
     {
         mover = GetComponent<EnemyMover>();
-        shooter = GetComponent<EnemyShooter>();
         health = GetComponent<EnemyHealth>();
-        if (sizeSource == null) sizeSource = GetComponentInChildren<Renderer>();
+        body = GetComponent<Rigidbody2D>();
     }
 
     private void OnEnable()
     {
         Current = this;
         health.Died += OnDied;
+        HideLanterns();
         mainRoutine = StartCoroutine(Run());
     }
 
@@ -107,6 +83,35 @@ public class BossBehaviour : MonoBehaviour
         StopEverything();
 
         if (Current == this) Current = null;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!idleActive || !health.IsAlive) return;
+
+        float angle = 2f * Mathf.PI * (Time.time - swayStart) / idlePeriod;
+        Vector2 target = home + new Vector2(idleSwayX * Mathf.Sin(angle), idleSwayY * Mathf.Sin(angle * 2f));
+
+        mover.Drive((target - body.position) / Time.fixedDeltaTime);
+    }
+
+    public List<BossLantern> LitLanterns()
+    {
+        var lit = new List<BossLantern>();
+        if (lanterns == null) return lit;
+
+        foreach (BossLantern lantern in lanterns)
+            if (lantern != null && lantern.IsLit) lit.Add(lantern);
+
+        return lit;
+    }
+
+    private void HideLanterns()
+    {
+        if (lanterns == null) return;
+
+        foreach (BossLantern lantern in lanterns)
+            if (lantern != null) lantern.Hide();
     }
 
     private float FloorFraction(int index)
@@ -122,6 +127,9 @@ public class BossBehaviour : MonoBehaviour
     private void OnDied()
     {
         StopEverything();
+
+        foreach (BossLantern lantern in LitLanterns()) lantern.Extinguish();
+
         mover.Stop();
         EnemyBullet.ClearAll();
         SfxPlayer.Play(defeatSound, soundVolume);
@@ -130,28 +138,26 @@ public class BossBehaviour : MonoBehaviour
 
     private void StopEverything()
     {
-        if (mainRoutine != null) StopCoroutine(mainRoutine);
+        idleActive = false;
+        StopAllCoroutines();
         mainRoutine = null;
-
-        StopAttacks();
-        StopDrift();
+        patternRoutine = null;
+        CancelPatterns();
     }
 
-    private void StopAttacks()
+    private void StopPattern()
     {
-        if (attackRoutine != null) StopCoroutine(attackRoutine);
-        attackRoutine = null;
-
-        foreach (Coroutine performing in running)
-            if (performing != null) StopCoroutine(performing);
-
-        running.Clear();
+        if (patternRoutine != null) StopCoroutine(patternRoutine);
+        patternRoutine = null;
+        CancelPatterns();
     }
 
-    private void StopDrift()
+    private void CancelPatterns()
     {
-        if (driftRoutine != null) StopCoroutine(driftRoutine);
-        driftRoutine = null;
+        if (phases == null) return;
+
+        foreach (BossPhase phase in phases)
+            if (phase.pattern != null) phase.pattern.Cancel();
     }
 
     private IEnumerator Run()
@@ -165,128 +171,67 @@ public class BossBehaviour : MonoBehaviour
         }
 
         Rect field = playfield.Bounds;
-        float hoverY = field.yMin + field.height * hoverHeightFraction;
-        Vector2 home = new Vector2(field.center.x, hoverY);
-        float halfWidth = sizeSource != null ? sizeSource.bounds.extents.x : 0.5f;
+        home = new Vector2(field.center.x, field.yMin + field.height * hoverHeightFraction);
 
         mover.MoveTo(home, entrySpeed);
         yield return new WaitUntil(() => mover.HasArrived);
         yield return new WaitForSeconds(settleDelay);
+
+        swayStart = Time.time;
+        idleActive = true;
 
         for (phaseIndex = 0; phaseIndex < phases.Length; phaseIndex++)
         {
             BossPhase phase = phases[phaseIndex];
             float threshold = FloorFraction(phaseIndex) * health.MaxHealth;
 
-            attackRoutine = StartCoroutine(RunAttacks(phase));
-            driftRoutine = StartCoroutine(Drift(playfield, hoverY, halfWidth));
+            if (phase.pattern != null) patternRoutine = StartCoroutine(phase.pattern.Run(this));
+            else Debug.LogWarning($"BossBehaviour: phase '{phase.name}' has no pattern assigned.", this);
 
             yield return new WaitUntil(() => health.CurrentHealth <= threshold);
 
-            StopAttacks();
-            StopDrift();
+            StopPattern();
 
             if (phaseIndex == phases.Length - 1) yield break;
 
             health.IsShielded = true;
             EnemyBullet.ClearAll();
-            SfxPlayer.Play(phaseChangeSound, soundVolume);
-            mover.MoveTo(home, entrySpeed);
 
-            yield return new WaitForSeconds(transitionDuration);
+            List<BossLantern> lit = LitLanterns();
+            if (lit.Count > 0) lit[0].Extinguish();
+
+            SfxPlayer.Play(phaseChangeSound, soundVolume);
+
+            yield return StartCoroutine(Regroup(LitLanterns(), transitionDuration));
 
             health.IsShielded = false;
         }
     }
 
-    private IEnumerator RunAttacks(BossPhase phase)
+    private IEnumerator Regroup(List<BossLantern> group, float duration)
     {
-        if (phase.attacks == null || phase.attacks.Length == 0) yield break;
+        int count = group.Count;
+        var from = new Vector2[count];
 
-        while (true)
+        for (int i = 0; i < count; i++) from[i] = group[i].Position;
+
+        float elapsed = 0f;
+
+        while (elapsed < duration)
         {
-            for (int i = 0; i < phase.attacks.Length; i++)
-            {
-                BossAttack attack = phase.attacks[i];
-                Coroutine performing = StartCoroutine(PerformAttack(attack));
-                running.Add(performing);
+            elapsed += Time.deltaTime;
+            float progress = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
 
-                if (attack.runsAlongsideNext && i < phase.attacks.Length - 1) continue;
+            for (int i = 0; i < count; i++)
+                group[i].SetPosition(Vector2.Lerp(from[i], RingPosition(i, count), progress));
 
-                yield return performing;
-                yield return new WaitForSeconds(attack.pauseAfter);
-            }
+            yield return null;
         }
     }
 
-    private IEnumerator PerformAttack(BossAttack attack)
+    private Vector2 RingPosition(int index, int count)
     {
-        SfxPlayer.Play(attackSound, soundVolume);
-
-        var wait = new WaitForSeconds(attack.shotInterval);
-        float spin = 0f;
-
-        for (int shot = 0; shot < attack.shots; shot++)
-        {
-            Emit(attack, spin);
-            spin = (spin + attack.angleStep) % 360f;
-            yield return wait;
-        }
-    }
-
-    private void Emit(BossAttack attack, float spin)
-    {
-        int count = Mathf.Max(1, Mathf.RoundToInt(attack.bulletCount * GameDifficulty.PatternDensity));
-        int layers = Mathf.Max(1, attack.layers);
-
-        for (int layer = 0; layer < layers; layer++)
-        {
-            BulletMotion motion = MotionFor(attack, attack.bulletSpeed + layer * attack.layerSpeedStep);
-
-            if (attack.type == BossAttackType.AimedFan)
-            {
-                Vector2 aim = Rotate(shooter.AimDirection(), Random.Range(-attack.angleJitter, attack.angleJitter));
-                shooter.FireSpread(aim, count, attack.angleStep, motion);
-                continue;
-            }
-
-            float jitter = Random.Range(-attack.angleJitter, attack.angleJitter);
-            shooter.FireRadial(count, spin + jitter, motion);
-
-            if (attack.mirrored) shooter.FireRadial(count, -spin - jitter + 180f / count, motion);
-        }
-    }
-
-    private static BulletMotion MotionFor(BossAttack attack, float speed)
-    {
-        return new BulletMotion
-        {
-            speed = speed,
-            endSpeed = attack.slowToSpeed,
-            slowTime = attack.slowTime,
-            redirectAfter = attack.redirectAfter,
-            redirectSpeed = attack.redirectSpeed,
-            redirectRamp = 0.6f
-        };
-    }
-
-    private static Vector2 Rotate(Vector2 direction, float degrees)
-    {
-        return Quaternion.Euler(0f, 0f, degrees) * direction;
-    }
-
-    private IEnumerator Drift(PlayfieldBounds playfield, float hoverY, float halfWidth)
-    {
-        var pause = new WaitForSeconds(driftPause);
-
-        while (true)
-        {
-            Rect range = playfield.GetMovementBounds(new Vector2(halfWidth, 0f));
-            float x = range.width > 0f ? Random.Range(range.xMin, range.xMax) : range.center.x;
-
-            mover.MoveTo(new Vector2(x, hoverY), driftSpeed);
-            yield return new WaitUntil(() => mover.HasArrived);
-            yield return pause;
-        }
+        float radians = (90f + 360f * index / count) * Mathf.Deg2Rad;
+        return Center + new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * regroupRadius;
     }
 }
