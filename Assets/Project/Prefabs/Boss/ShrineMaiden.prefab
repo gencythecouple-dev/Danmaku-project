@@ -401,9 +401,11 @@ MonoBehaviour:
   settleDelay: 1
   transitionDuration: 1.5
   regroupRadius: 2
-  idleSwayX: 0.15
-  idleSwayY: 0.2
-  idlePeriod: 5
+  wanderRange: 2.5
+  wanderMinStep: 1.2
+  wanderPause: {x: 0.8, y: 2.5}
+  wanderMaxSpeed: 1.5
+  wanderSmoothTime: 0.6
   phaseChangeSound: {fileID: 0}
   defeatSound: {fileID: 0}
   soundVolume: 0.8
@@ -427,25 +429,18 @@ MonoBehaviour:
   - {x: 2.7, y: 0.5}
   lanternBob: 0.12
   bobPeriod: 3
-  bulletsPerShot: 36
-  edgeMargin: 0.3
-  gapWidth: 1.36
-  gapCenters:
-  - -0.5
-  - -0.17
-  - 0.17
-  - 0.5
-  - 0.17
-  - -0.17
-  rowInterval: 1
-  launchTime: 0.12
-  launchArc: 0.5
-  hangTime: 0.68
-  dropSpeed: 3.5
-  dropRamp: 0.3
-  rippleDelay: 0.05
-  ceilingMargin: 0.7
-  ceilingWave: 0.1
+  dropsPerSecond: 62
+  minDropSpacing: 0.5
+  volleyInterval: 2
+  repeatEveryVolleys: 6
+  seed: 1000
+  edgeMargin: 0.1
+  launchTimeRange: {x: 0.5, y: 0.8}
+  launchArc: 0.4
+  offscreenMargin: 1.6
+  dropSpeed: 2.5
+  dropSpeedJitter: 0.02
+  dropRamp: 0.15
 --- !u!1 &4945648088094790242
 GameObject:
   m_ObjectHideFlags: 0

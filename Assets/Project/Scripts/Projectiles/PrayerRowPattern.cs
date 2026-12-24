@@ -4,10 +4,10 @@ using UnityEngine;
 
 public class PrayerRowsPattern : BossPhasePattern
 {
-    private struct PendingPaper
+    private struct Drop
     {
+        public float x;
         public float time;
-        public int slot;
     }
 
     [SerializeField] private EnemyBullet bulletPrefab;
@@ -15,38 +15,36 @@ public class PrayerRowsPattern : BossPhasePattern
     [SerializeField] private Vector2[] lanternAnchors = { new Vector2(-2.7f, 0.5f), new Vector2(0f, 0.5f), new Vector2(2.7f, 0.5f) };
     [SerializeField, Min(0f)] private float lanternBob = 0.12f;
     [SerializeField, Min(0.5f)] private float bobPeriod = 3f;
-    [SerializeField, Range(4, 40)] private int bulletsPerShot = 18;
-    [SerializeField, Min(0f)] private float edgeMargin = 0.3f;
-    [SerializeField, Min(0.3f)] private float gapWidth = 1.8f;
-    [SerializeField] private float[] gapCenters = { -0.5f, -0.17f, 0.17f, 0.5f, 0.17f, -0.17f };
-    [SerializeField, Min(0.3f)] private float rowInterval = 1f;
-    [SerializeField, Min(0.1f)] private float launchTime = 0.6f;
-    [SerializeField, Min(0f)] private float launchArc = 0.5f;
-    [SerializeField, Min(0f)] private float hangTime = 0.35f;
-    [SerializeField, Min(0.5f)] private float dropSpeed = 3.5f;
-    [SerializeField, Min(0f)] private float dropRamp = 0.3f;
-    [SerializeField, Min(0f)] private float rippleDelay = 0f;
-    [SerializeField, Min(0f)] private float ceilingMargin = 0.7f;
-    [SerializeField, Min(0f)] private float ceilingWave = 0.15f;
+    [SerializeField, Min(1f)] private float dropsPerSecond = 56f;
+    [SerializeField, Min(0f)] private float minDropSpacing = 0.6f;
+    [SerializeField, Min(1f)] private float volleyInterval = 2f;
+    [SerializeField, Range(1, 12)] private int repeatEveryVolleys = 6;
+    [SerializeField] private int seed = 1000;
+    [SerializeField, Min(0f)] private float edgeMargin = 0.1f;
+    [SerializeField] private Vector2 launchTimeRange = new Vector2(0.5f, 0.8f);
+    [SerializeField, Min(0f)] private float launchArc = 0.4f;
+    [SerializeField, Min(0.5f)] private float offscreenMargin = 1.6f;
+    [SerializeField, Min(0.5f)] private float dropSpeed = 4f;
+    [SerializeField, Range(0f, 0.2f)] private float dropSpeedJitter = 0.02f;
+    [SerializeField, Min(0f)] private float dropRamp = 0.15f;
+
+    private Rect field;
 
     public override IEnumerator Run(BossBehaviour boss)
     {
         PlayfieldBounds playfield = PlayfieldBounds.Current;
 
-        if (playfield == null || bulletPrefab == null || lanternAnchors == null || lanternAnchors.Length == 0
-            || gapCenters == null || gapCenters.Length == 0)
+        if (playfield == null || bulletPrefab == null || lanternAnchors == null || lanternAnchors.Length == 0)
         {
-            Debug.LogError("PrayerRowsPattern: needs a PlayfieldBounds, a Bullet Prefab, Lantern Anchors and Gap Centers.", this);
+            Debug.LogError("PrayerRowsPattern: needs a PlayfieldBounds, a Bullet Prefab and Lantern Anchors.", this);
             yield break;
         }
 
         List<BossLantern> lanterns = boss.LitLanterns();
         if (lanterns.Count == 0) yield break;
 
-        Rect field = playfield.Bounds;
-        float halfUsable = field.width * 0.5f - edgeMargin;
-        float[] slotX = BuildSlots(field, halfUsable);
-        float ceilingY = field.yMax - ceilingMargin;
+        field = playfield.Bounds;
+        List<Drop>[] cycle = BuildCycle();
         float startTime = Time.time;
 
         var from = new Vector2[lanterns.Count];
@@ -57,9 +55,8 @@ public class PrayerRowsPattern : BossPhasePattern
             lanterns[i].Reveal(introDuration * 0.6f);
         }
 
-        var pending = new List<PendingPaper>();
-        float nextRow = introDuration;
-        int rowIndex = 0;
+        float nextVolley = introDuration;
+        int volleyIndex = 0;
 
         while (true)
         {
@@ -75,35 +72,15 @@ public class PrayerRowsPattern : BossPhasePattern
                 lanterns[i].SetPosition(position);
             }
 
-            while (nextRow <= t)
+            while (nextVolley <= t)
             {
-                float gapX = field.center.x + gapCenters[rowIndex % gapCenters.Length] * halfUsable;
-                QueueRow(pending, slotX, gapX, nextRow);
-                rowIndex++;
-                nextRow += rowInterval;
-            }
-
-            for (int p = pending.Count - 1; p >= 0; p--)
-            {
-                if (pending[p].time > t) continue;
-
-                Launch(pending[p].slot, slotX, ceilingY, lanterns, boss.Center);
-                pending.RemoveAt(p);
+                FireVolley(lanterns, cycle, volleyIndex);
+                volleyIndex++;
+                nextVolley += volleyInterval;
             }
 
             yield return null;
         }
-    }
-
-    private float[] BuildSlots(Rect field, float halfUsable)
-    {
-        int count = Mathf.Max(2, bulletsPerShot);
-        float spacing = halfUsable * 2f / (count - 1);
-
-        var slots = new float[count];
-        for (int i = 0; i < count; i++) slots[i] = field.center.x - halfUsable + i * spacing;
-
-        return slots;
     }
 
     private Vector2 LanternPosition(Vector2 center, int index, float t)
@@ -113,58 +90,96 @@ public class PrayerRowsPattern : BossPhasePattern
         return center + anchor + new Vector2(0f, bob);
     }
 
-    private void QueueRow(List<PendingPaper> pending, float[] slotX, float gapX, float rowTime)
+    private List<Drop>[] BuildCycle()
     {
-        float halfGap = gapWidth * 0.5f;
-        int fired = 0;
+        float cycleTime = volleyInterval * repeatEveryVolleys;
+        float cycleLength = dropSpeed * cycleTime;
+        float left = field.xMin + edgeMargin;
+        float width = field.width - edgeMargin * 2f;
+        int target = Mathf.RoundToInt(dropsPerSecond * cycleTime);
+        float minSqr = minDropSpacing * minDropSpacing;
 
-        for (int i = 0; i < slotX.Length; i++)
+        var rng = new System.Random(seed);
+        var xs = new List<float>(target);
+        var ss = new List<float>(target);
+
+        for (int n = 0; n < target; n++)
         {
-            if (Mathf.Abs(slotX[i] - gapX) <= halfGap) continue;
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                float x = left + Next(rng, 0f, 1f) * width;
+                float s = Next(rng, 0f, cycleLength);
 
-            pending.Add(new PendingPaper { time = rowTime + fired * rippleDelay, slot = i });
-            fired++;
+                if (TooClose(xs, ss, x, s, cycleLength, minSqr)) continue;
+
+                xs.Add(x);
+                ss.Add(s);
+                break;
+            }
+        }
+
+        var volleys = new List<Drop>[repeatEveryVolleys];
+        for (int i = 0; i < volleys.Length; i++) volleys[i] = new List<Drop>();
+
+        for (int i = 0; i < xs.Count; i++)
+        {
+            float time = ss[i] / dropSpeed;
+            int volley = Mathf.Min(repeatEveryVolleys - 1, Mathf.FloorToInt(time / volleyInterval));
+            volleys[volley].Add(new Drop { x = xs[i], time = time - volley * volleyInterval });
+        }
+
+        return volleys;
+    }
+
+    private static bool TooClose(List<float> xs, List<float> ss, float x, float s, float cycleLength, float minSqr)
+    {
+        for (int i = 0; i < xs.Count; i++)
+        {
+            float dx = xs[i] - x;
+            float dxSqr = dx * dx;
+            if (dxSqr >= minSqr) continue;
+
+            float ds = Mathf.Abs(ss[i] - s);
+            ds = Mathf.Min(ds, cycleLength - ds);
+
+            if (dxSqr + ds * ds < minSqr) return true;
+        }
+
+        return false;
+    }
+
+    private void FireVolley(List<BossLantern> lanterns, List<Drop>[] cycle, int volleyIndex)
+    {
+        int cyclePosition = volleyIndex % cycle.Length;
+        var rng = new System.Random(seed + 1 + cyclePosition * 7919);
+        float settle = launchTimeRange.y + 0.1f;
+        float skyY = field.yMax + offscreenMargin;
+
+        foreach (Drop drop in cycle[cyclePosition])
+        {
+            int owner = rng.Next(lanterns.Count);
+            float launch = Next(rng, launchTimeRange.x, launchTimeRange.y);
+            float speed = dropSpeed * (1f + dropSpeedJitter * Next(rng, -1f, 1f));
+
+            BulletMotion motion = new BulletMotion
+            {
+                prayerMode = true,
+                launchTarget = new Vector2(drop.x, skyY),
+                launchTime = launch,
+                launchArc = launchArc,
+                hangTime = Mathf.Max(0.05f, settle + drop.time - launch),
+                dropSpeed = speed,
+                dropRamp = dropRamp
+            };
+
+            EnemyBullet bullet = ObjectPooler.Get(bulletPrefab, lanterns[owner].Position, Quaternion.identity);
+            bullet.Initialize(Vector2.down, motion);
         }
     }
 
-    private void Launch(int slot, float[] slotX, float ceilingY, List<BossLantern> lanterns, Vector2 center)
+    private static float Next(System.Random rng, float min, float max)
     {
-        int owner = NearestLantern(slotX[slot], lanterns.Count, center);
-        Vector2 origin = lanterns[owner].Position;
-        float wave = Mathf.Sin(slot * 1.7f) * ceilingWave;
-
-        BulletMotion motion = new BulletMotion
-        {
-            prayerMode = true,
-            launchTarget = new Vector2(slotX[slot], ceilingY + wave),
-            launchTime = launchTime,
-            launchArc = launchArc,
-            hangTime = hangTime,
-            dropSpeed = dropSpeed,
-            dropRamp = dropRamp
-        };
-
-        EnemyBullet bullet = ObjectPooler.Get(bulletPrefab, origin, Quaternion.identity);
-        bullet.Initialize(Vector2.down, motion);
-    }
-
-    private int NearestLantern(float x, int count, Vector2 center)
-    {
-        int best = 0;
-        float bestDistance = float.MaxValue;
-
-        for (int i = 0; i < count; i++)
-        {
-            float anchorX = center.x + lanternAnchors[i % lanternAnchors.Length].x;
-            float distance = Mathf.Abs(x - anchorX);
-
-            if (distance >= bestDistance) continue;
-
-            bestDistance = distance;
-            best = i;
-        }
-
-        return best;
+        return min + (float)rng.NextDouble() * (max - min);
     }
 
     private static float EaseOutBack(float x)

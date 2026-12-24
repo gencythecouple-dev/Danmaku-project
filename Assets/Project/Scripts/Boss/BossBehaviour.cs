@@ -21,9 +21,11 @@ public class BossBehaviour : MonoBehaviour
     [SerializeField, Min(0f)] private float settleDelay = 1f;
     [SerializeField, Min(0.1f)] private float transitionDuration = 1.5f;
     [SerializeField, Min(0.5f)] private float regroupRadius = 2f;
-    [SerializeField, Min(0f)] private float idleSwayX = 0.8f;
-    [SerializeField, Min(0f)] private float idleSwayY = 0.15f;
-    [SerializeField, Min(1f)] private float idlePeriod = 5f;
+    [SerializeField, Min(0f)] private float wanderRange = 2.5f;
+    [SerializeField, Min(0.3f)] private float wanderMinStep = 1.2f;
+    [SerializeField] private Vector2 wanderPause = new Vector2(0.8f, 2.5f);
+    [SerializeField, Min(0.2f)] private float wanderMaxSpeed = 1.5f;
+    [SerializeField, Min(0.1f)] private float wanderSmoothTime = 0.6f;
     [SerializeField] private AudioClip phaseChangeSound;
     [SerializeField] private AudioClip defeatSound;
     [SerializeField, Range(0f, 1f)] private float soundVolume = 0.8f;
@@ -34,8 +36,9 @@ public class BossBehaviour : MonoBehaviour
     private Coroutine mainRoutine;
     private Coroutine patternRoutine;
     private Vector2 home;
-    private float swayStart;
-    private bool idleActive;
+    private float targetX;
+    private float velocityX;
+    private bool wandering;
     private int phaseIndex;
 
     public static BossBehaviour Current { get; private set; }
@@ -87,12 +90,10 @@ public class BossBehaviour : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (!idleActive || !health.IsAlive) return;
+        if (!wandering || !health.IsAlive) return;
 
-        float angle = 2f * Mathf.PI * (Time.time - swayStart) / idlePeriod;
-        Vector2 target = home + new Vector2(idleSwayX * Mathf.Sin(angle), idleSwayY * Mathf.Sin(angle * 2f));
-
-        mover.Drive((target - body.position) / Time.fixedDeltaTime);
+        Mathf.SmoothDamp(body.position.x, targetX, ref velocityX, wanderSmoothTime, wanderMaxSpeed, Time.fixedDeltaTime);
+        mover.Drive(new Vector2(velocityX, (home.y - body.position.y) * 4f));
     }
 
     public List<BossLantern> LitLanterns()
@@ -138,7 +139,7 @@ public class BossBehaviour : MonoBehaviour
 
     private void StopEverything()
     {
-        idleActive = false;
+        wandering = false;
         StopAllCoroutines();
         mainRoutine = null;
         patternRoutine = null;
@@ -177,8 +178,7 @@ public class BossBehaviour : MonoBehaviour
         yield return new WaitUntil(() => mover.HasArrived);
         yield return new WaitForSeconds(settleDelay);
 
-        swayStart = Time.time;
-        idleActive = true;
+        StartCoroutine(Wander(field));
 
         for (phaseIndex = 0; phaseIndex < phases.Length; phaseIndex++)
         {
@@ -205,6 +205,33 @@ public class BossBehaviour : MonoBehaviour
             yield return StartCoroutine(Regroup(LitLanterns(), transitionDuration));
 
             health.IsShielded = false;
+        }
+    }
+
+    private IEnumerator Wander(Rect field)
+    {
+        float halfRange = Mathf.Min(wanderRange, field.width * 0.5f - 1f);
+
+        targetX = home.x;
+        velocityX = 0f;
+        wandering = true;
+
+        while (true)
+        {
+            yield return new WaitForSeconds(Random.Range(wanderPause.x, wanderPause.y));
+
+            float next = targetX;
+
+            for (int tries = 0; tries < 10; tries++)
+            {
+                next = home.x + Random.Range(-halfRange, halfRange);
+                if (Mathf.Abs(next - body.position.x) >= wanderMinStep) break;
+            }
+
+            targetX = next;
+
+            float timeout = Time.time + 6f;
+            yield return new WaitUntil(() => Mathf.Abs(body.position.x - targetX) < 0.05f || Time.time > timeout);
         }
     }
 
