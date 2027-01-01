@@ -2,6 +2,17 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+[System.Serializable]
+public class RainLayer
+{
+    public string name = "Layer";
+    [Min(0f)] public float dropsPerSecond = 40f;
+    [Min(0.5f)] public float dropSpeed = 3f;
+    [Min(0f)] public float minDropSpacing = 0.6f;
+    public int seedOffset;
+    public EnemyBullet bulletPrefab;
+}
+
 public class PrayerRowsPattern : BossPhasePattern
 {
     private struct Drop
@@ -15,8 +26,7 @@ public class PrayerRowsPattern : BossPhasePattern
     [SerializeField] private Vector2[] lanternAnchors = { new Vector2(-2.7f, 0.5f), new Vector2(0f, 0.5f), new Vector2(2.7f, 0.5f) };
     [SerializeField, Min(0f)] private float lanternBob = 0.12f;
     [SerializeField, Min(0.5f)] private float bobPeriod = 3f;
-    [SerializeField, Min(1f)] private float dropsPerSecond = 56f;
-    [SerializeField, Min(0f)] private float minDropSpacing = 0.6f;
+    [SerializeField] private RainLayer[] layers = DefaultLayers();
     [SerializeField, Min(1f)] private float volleyInterval = 2f;
     [SerializeField, Range(1, 12)] private int repeatEveryVolleys = 6;
     [SerializeField] private int seed = 1000;
@@ -24,7 +34,6 @@ public class PrayerRowsPattern : BossPhasePattern
     [SerializeField] private Vector2 launchTimeRange = new Vector2(0.5f, 0.8f);
     [SerializeField, Min(0f)] private float launchArc = 0.4f;
     [SerializeField, Min(0.5f)] private float offscreenMargin = 1.6f;
-    [SerializeField, Min(0.5f)] private float dropSpeed = 4f;
     [SerializeField, Range(0f, 0.2f)] private float dropSpeedJitter = 0.02f;
     [SerializeField, Min(0f)] private float dropRamp = 0.15f;
 
@@ -34,9 +43,15 @@ public class PrayerRowsPattern : BossPhasePattern
     {
         PlayfieldBounds playfield = PlayfieldBounds.Current;
 
-        if (playfield == null || bulletPrefab == null || lanternAnchors == null || lanternAnchors.Length == 0)
+        if (playfield == null || lanternAnchors == null || lanternAnchors.Length == 0 || layers == null || layers.Length == 0)
         {
-            Debug.LogError("PrayerRowsPattern: needs a PlayfieldBounds, a Bullet Prefab and Lantern Anchors.", this);
+            Debug.LogError("PrayerRowsPattern: needs a PlayfieldBounds, Lantern Anchors and at least one Layer.", this);
+            yield break;
+        }
+
+        if (bulletPrefab == null)
+        {
+            Debug.LogError("PrayerRowsPattern: Bullet Prefab is not assigned.", this);
             yield break;
         }
 
@@ -44,9 +59,11 @@ public class PrayerRowsPattern : BossPhasePattern
         if (lanterns.Count == 0) yield break;
 
         field = playfield.Bounds;
-        List<Drop>[] cycle = BuildCycle();
-        float startTime = Time.time;
 
+        var cycles = new List<Drop>[layers.Length][];
+        for (int l = 0; l < layers.Length; l++) cycles[l] = BuildCycle(layers[l]);
+
+        float startTime = Time.time;
         var from = new Vector2[lanterns.Count];
 
         for (int i = 0; i < lanterns.Count; i++)
@@ -74,7 +91,7 @@ public class PrayerRowsPattern : BossPhasePattern
 
             while (nextVolley <= t)
             {
-                FireVolley(lanterns, cycle, volleyIndex);
+                FireVolley(lanterns, cycles, volleyIndex);
                 volleyIndex++;
                 nextVolley += volleyInterval;
             }
@@ -90,16 +107,16 @@ public class PrayerRowsPattern : BossPhasePattern
         return center + anchor + new Vector2(0f, bob);
     }
 
-    private List<Drop>[] BuildCycle()
+    private List<Drop>[] BuildCycle(RainLayer layer)
     {
         float cycleTime = volleyInterval * repeatEveryVolleys;
-        float cycleLength = dropSpeed * cycleTime;
+        float cycleLength = layer.dropSpeed * cycleTime;
         float left = field.xMin + edgeMargin;
         float width = field.width - edgeMargin * 2f;
-        int target = Mathf.RoundToInt(dropsPerSecond * cycleTime);
-        float minSqr = minDropSpacing * minDropSpacing;
+        int target = Mathf.RoundToInt(layer.dropsPerSecond * cycleTime);
+        float minSqr = layer.minDropSpacing * layer.minDropSpacing;
 
-        var rng = new System.Random(seed);
+        var rng = new System.Random(seed + layer.seedOffset);
         var xs = new List<float>(target);
         var ss = new List<float>(target);
 
@@ -123,7 +140,7 @@ public class PrayerRowsPattern : BossPhasePattern
 
         for (int i = 0; i < xs.Count; i++)
         {
-            float time = ss[i] / dropSpeed;
+            float time = ss[i] / layer.dropSpeed;
             int volley = Mathf.Min(repeatEveryVolleys - 1, Mathf.FloorToInt(time / volleyInterval));
             volleys[volley].Add(new Drop { x = xs[i], time = time - volley * volleyInterval });
         }
@@ -148,33 +165,57 @@ public class PrayerRowsPattern : BossPhasePattern
         return false;
     }
 
-    private void FireVolley(List<BossLantern> lanterns, List<Drop>[] cycle, int volleyIndex)
+    private void FireVolley(List<BossLantern> lanterns, List<Drop>[][] cycles, int volleyIndex)
     {
-        int cyclePosition = volleyIndex % cycle.Length;
-        var rng = new System.Random(seed + 1 + cyclePosition * 7919);
+        int cyclePosition = volleyIndex % repeatEveryVolleys;
         float settle = launchTimeRange.y + 0.1f;
         float skyY = field.yMax + offscreenMargin;
 
-        foreach (Drop drop in cycle[cyclePosition])
+        for (int l = 0; l < layers.Length; l++)
         {
-            int owner = rng.Next(lanterns.Count);
-            float launch = Next(rng, launchTimeRange.x, launchTimeRange.y);
-            float speed = dropSpeed * (1f + dropSpeedJitter * Next(rng, -1f, 1f));
+            RainLayer layer = layers[l];
+            EnemyBullet prefab = layer.bulletPrefab != null ? layer.bulletPrefab : bulletPrefab;
+            var rng = new System.Random(seed + layer.seedOffset + 1 + cyclePosition * 7919);
 
-            BulletMotion motion = new BulletMotion
+            foreach (Drop drop in cycles[l][cyclePosition])
             {
-                prayerMode = true,
-                launchTarget = new Vector2(drop.x, skyY),
-                launchTime = launch,
-                launchArc = launchArc,
-                hangTime = Mathf.Max(0.05f, settle + drop.time - launch),
-                dropSpeed = speed,
-                dropRamp = dropRamp
-            };
+                int owner = rng.Next(lanterns.Count);
+                float launch = Next(rng, launchTimeRange.x, launchTimeRange.y);
+                float speed = layer.dropSpeed * (1f + dropSpeedJitter * Next(rng, -1f, 1f));
 
-            EnemyBullet bullet = ObjectPooler.Get(bulletPrefab, lanterns[owner].Position, Quaternion.identity);
-            bullet.Initialize(Vector2.down, motion);
+                BulletMotion motion = new BulletMotion
+                {
+                    prayerMode = true,
+                    launchTarget = new Vector2(drop.x, skyY),
+                    launchTime = launch,
+                    launchArc = launchArc,
+                    hangTime = Mathf.Max(0.05f, settle + drop.time - launch),
+                    dropSpeed = speed,
+                    dropRamp = dropRamp
+                };
+
+                EnemyBullet bullet = ObjectPooler.Get(prefab, lanterns[owner].Position, Quaternion.identity);
+                bullet.Initialize(Vector2.down, motion);
+            }
         }
+    }
+
+    private static RainLayer[] DefaultLayers()
+    {
+        return new[]
+        {
+            new RainLayer { name = "Slow curtain", dropsPerSecond = 40f, dropSpeed = 3f, minDropSpacing = 0.6f, seedOffset = 0 },
+            new RainLayer { name = "Fast streaks", dropsPerSecond = 14f, dropSpeed = 5.5f, minDropSpacing = 1f, seedOffset = 2000 }
+        };
+    }
+
+    [ContextMenu("Apply Default Layers")]
+    private void ApplyDefaultLayers()
+    {
+        layers = DefaultLayers();
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
     }
 
     private static float Next(System.Random rng, float min, float max)

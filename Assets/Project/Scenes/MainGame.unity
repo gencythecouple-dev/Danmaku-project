@@ -249,8 +249,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHitFlicker
   spriteRenderer: {fileID: 950334390}
+  extraSprites: []
+  controller: {fileID: 0}
   flickerInterval: 0.08
   dimmedAlpha: 0.25
+  focusAlpha: 0.35
+  focusFadeSpeed: 6
+  minAlpha: 0.15
 --- !u!114 &33178356
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -776,7 +781,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 18
+  m_fontSize: 30.4
   m_fontSizeBase: 2
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -1144,6 +1149,7 @@ GameObject:
   m_Component:
   - component: {fileID: 549995017}
   - component: {fileID: 549995018}
+  - component: {fileID: 549995019}
   m_Layer: 6
   m_Name: HitboxVisual
   m_TagString: Untagged
@@ -1213,7 +1219,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 10
+  m_SortingOrder: 3
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
   m_Color: {r: 1, g: 0, b: 0.70741975, a: 1}
@@ -1226,6 +1232,26 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &549995019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 549995016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 076c712b5b6ba4643a3393186ad40347, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitboxGlow
+  customSprite: {fileID: 0}
+  outerColor: {r: 1, g: 0.35, b: 0.45, a: 0.55}
+  innerColor: {r: 1, g: 0.85, b: 0.9, a: 0.9}
+  outerDiameter: 1.44
+  innerDiameter: 0.9
+  fadeSpeed: 12
+  pulseSpeed: 1.6
+  pulseAmount: 0.12
 --- !u!1 &654777573
 GameObject:
   m_ObjectHideFlags: 0

@@ -126,7 +126,7 @@ GameObject:
   - component: {fileID: -5460954607082791867}
   - component: {fileID: 2616747800076586887}
   - component: {fileID: 8307886122622652452}
-  - component: {fileID: 139263878966435309}
+  - component: {fileID: 7039624455145143558}
   m_Layer: 9
   m_Name: ShrineMaiden
   m_TagString: Untagged
@@ -150,6 +150,7 @@ Transform:
   - {fileID: 4095021690645628296}
   - {fileID: 7925038492085377802}
   - {fileID: 5235408739450785664}
+  - {fileID: 1326993262226031719}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &7920896006615360106
@@ -385,13 +386,13 @@ MonoBehaviour:
   phases:
   - name: 'Talisman Sign: Prayers to Nobody'
     endsAtHealthFraction: 0.66
-    pattern: {fileID: 139263878966435309}
+    pattern: {fileID: 7039624455145143558}
   - name: 'Lantern Sign: Festival of One'
     endsAtHealthFraction: 0
-    pattern: {fileID: 139263878966435309}
+    pattern: {fileID: 5130394153280223735}
   - name: 'Bell Sign: The Toll Nobody Heard'
     endsAtHealthFraction: 0
-    pattern: {fileID: 139263878966435309}
+    pattern: {fileID: 7039624455145143558}
   lanterns:
   - {fileID: 6202931570575048958}
   - {fileID: 6536122081727676418}
@@ -409,7 +410,7 @@ MonoBehaviour:
   phaseChangeSound: {fileID: 0}
   defeatSound: {fileID: 0}
   soundVolume: 0.8
---- !u!114 &139263878966435309
+--- !u!114 &7039624455145143558
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -418,7 +419,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3323041754369576289}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 050ef258301cf87488f8e5d0d282bb65, type: 3}
+  m_Script: {fileID: 11500000, guid: 5b0aefef5e8edcd4e984f5a9d4107aa9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrayerRowsPattern
   bulletPrefab: {fileID: 4828417762482783978, guid: 7ea18611a18a19846aa616775caf9bb9, type: 3}
@@ -429,8 +430,19 @@ MonoBehaviour:
   - {x: 2.7, y: 0.5}
   lanternBob: 0.12
   bobPeriod: 3
-  dropsPerSecond: 62
-  minDropSpacing: 0.5
+  layers:
+  - name: Slow curtain
+    dropsPerSecond: 40
+    dropSpeed: 2
+    minDropSpacing: 0.8
+    seedOffset: 0
+    bulletPrefab: {fileID: 0}
+  - name: Fast streaks
+    dropsPerSecond: 20
+    dropSpeed: 3.5
+    minDropSpacing: 0.5
+    seedOffset: 2000
+    bulletPrefab: {fileID: 0}
   volleyInterval: 2
   repeatEveryVolleys: 6
   seed: 1000
@@ -438,7 +450,6 @@ MonoBehaviour:
   launchTimeRange: {x: 0.5, y: 0.8}
   launchArc: 0.4
   offscreenMargin: 1.6
-  dropSpeed: 2.5
   dropSpeedJitter: 0.02
   dropRamp: 0.15
 --- !u!1 &4945648088094790242
@@ -655,3 +666,70 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossLantern
   sprite: {fileID: 0}
   fadeDuration: 1.2
+--- !u!1 &7383475699144899863
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1326993262226031719}
+  - component: {fileID: 5130394153280223735}
+  m_Layer: 9
+  m_Name: Pattern_Lasso
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1326993262226031719
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7383475699144899863}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5075753447366005435}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5130394153280223735
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7383475699144899863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d2569f81b087c44bbc8b76cd18b4f2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LassoPattern
+  ropeBulletPrefab: {fileID: 4828417762482783978, guid: 0c9d0f0f48f00cd459605c530e57e77d, type: 3}
+  fanBulletPrefab: {fileID: 4828417762482783978, guid: 7ea18611a18a19846aa616775caf9bb9, type: 3}
+  restAnchors:
+  - {x: -1.6, y: 0.8}
+  - {x: 1.6, y: 0.8}
+  ringRadius: 3
+  restDuration: 0.8
+  previewDuration: 1.2
+  closeDuration: 2.5
+  trapDuration: 4
+  releaseDuration: 1.2
+  trapDegreesPerSecond: 34
+  beadSpacing: 0.45
+  beadWobble: 0.1
+  fanRays: 13
+  fanSpacingDegrees: 10
+  fanInterval: 0.25
+  fanSpeed: 2.4
+  stopFiringBeforeEnd: 0.8
+  ghostCount: 48
+  ghostAlpha: 0.35
+  ghostColor: {r: 1, g: 0.8, b: 0.4, a: 1}
+  ghostSize: 0.14

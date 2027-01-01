@@ -20,6 +20,7 @@ public struct BulletMotion
     public float hangTime;
     public float dropSpeed;
     public float dropRamp;
+    public float lifetime;
 }
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -62,6 +63,12 @@ public class EnemyBullet : MonoBehaviour
 
         age += Time.fixedDeltaTime;
 
+        if (motion.lifetime > 0f && age >= motion.lifetime)
+        {
+            ObjectPooler.Release(gameObject);
+            return;
+        }
+
         if (motion.prayerMode)
         {
             ApplyPrayerMotion();
@@ -88,6 +95,7 @@ public class EnemyBullet : MonoBehaviour
         grazeSpent = false;
         launchStart = transform.position;
         dynamicMotion = motion.prayerMode
+            || motion.lifetime > 0f
             || motion.slowTime > 0f
             || motion.redirectAfter > 0f
             || motion.swayAmplitude > 0f
